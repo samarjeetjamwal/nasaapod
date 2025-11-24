@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Explore NASA's Astronomy Picture of the Day — a stunning cosmic image with scientific explanation." />
+  <title>🌌 NASA APOD — Astronomy Picture of the Day</title>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0b0f22, #1a1f36);
+      color: #e8eef7;
+      line-height: 1.6;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: rgba(15, 20, 40, 0.7);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(92, 107, 192, 0.3);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+      background: linear-gradient(to right, #4facfe, #00f2fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .subtitle {
+      color: #a0aec0;
+      font-size: 1rem;
+    }
+
+    .loader {
+      text-align: center;
+      padding: 40px 0;
+      font-size: 1.1rem;
+      color: #63b3ed;
+    }
+
+    .apod-content {
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .apod-title {
+      font-size: 1.8rem;
+      margin: 20px 0 12px;
+      color: #fff;
+    }
+
+    .apod-date {
+      color: #94a3b8;
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+    }
+
+    .apod-media {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 20px 0;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .apod-media img {
+      width: 100%;
+      display: block;
+      max-height: 60vh;
+      object-fit: contain;
+    }
+
+    .apod-media iframe {
+      width: 100%;
+      height: 500px;
+      border: none;
+    }
+
+    .explanation {
+      background: rgba(26, 32, 55, 0.6);
+      padding: 22px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      color: #cbd5e0;
+      margin: 25px 0;
+      line-height: 1.7;
+    }
+
+    .hd-link {
+      display: inline-block;
+      margin-top: 15px;
+      color: #60a5fa;
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .hd-link:hover {
+      color: #38bdf8;
+      text-decoration: underline;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 25px;
+      color: #64748b;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 600px) {
+      .apod-media iframe,
+      .apod-media img {
+        height: auto;
+      }
+      .container {
+        padding: 20px;
+      }
+      h1 {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🌌 NASA APOD</h1>
+      <div class="subtitle">Astronomy Picture of the Day</div>
+    </header>
+
+    <div id="apod-container">
+      <div class="loader">Loading today's cosmic wonder...</div>
+    </div>
+
+    <footer>
+      <p>© NASA | Data provided by <a href="https://api.nasa.gov/" target="_blank" style="color:#60a5fa">NASA API</a></p>
+    </footer>
+  </div>
+
+  <script>
+    // Your personal NASA API key (free tier)
+    const API_KEY = 'kTPFGkPthiVnKFKIxC0ldkHONvVIbEVwO6dLjFZS';
+    const apodContainer = document.getElementById('apod-container');
+
+    async function fetchAPOD() {
+      try {
+        const response = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${API_KEY}`);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Format date nicely
+        const formattedDate = new Date(data.date).toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+
+        // Construct media HTML
+        let mediaHTML = '';
+        if (data.media_type === 'video') {
+          // Try to extract YouTube embed if it's a YouTube link
+          let videoSrc = data.url;
+          if (data.url.includes('youtube.com/watch')) {
+            const url = new URL(data.url);
+            const v = url.searchParams.get('v');
+            if (v) videoSrc = `https://www.youtube.com/embed/${v}`;
+          }
+          mediaHTML = `<div class="apod-media"><iframe src="${videoSrc}" allow="fullscreen" loading="lazy"></iframe></div>`;
+        } else {
+          mediaHTML = `<div class="apod-media"><img src="${data.url}" alt="${data.title}" loading="lazy"></div>`;
+        }
+
+        // Build full content
+        const content = `
+          <div class="apod-content">
+            <h2 class="apod-title">${data.title}</h2>
+            <div class="apod-date">${formattedDate}</div>
+            ${mediaHTML}
+            <div class="explanation">${data.explanation.replace(/\n/g, '<br>')}</div>
+            ${data.hdurl ? `<a href="${data.hdurl}" target="_blank" class="hd-link">🔍 View HD Version</a>` : ''}
+          </div>
+        `;
+
+        apodContainer.innerHTML = content;
+      } catch (error) {
+        console.error('Error fetching APOD:', error);
+        apodContainer.innerHTML = `
+          <div class="apod-content">
+            <h2>⚠️ Oops! Something went wrong</h2>
+            <p>Could not load today's Astronomy Picture of the Day.</p>
+            <p>Reason: ${error.message || 'Unknown error'}</p>
+            <p>Check your internet connection or try again later.</p>
+          </div>
+        `;
+      }
+    }
+
+    // Load APOD on page load
+    window.addEventListener('DOMContentLoaded', fetchAPOD);
+  </script>
+</body>
+</html>
